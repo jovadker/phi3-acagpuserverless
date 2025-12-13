@@ -1,0 +1,182 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "_generator": {
+      "name": "bicep",
+      "version": "0.34.44.8038",
+      "templateHash": "1033566380210011198"
+    }
+  },
+  "parameters": {
+    "location": {
+      "type": "string",
+      "defaultValue": "[resourceGroup().location]",
+      "metadata": {
+        "description": "Location for all resources"
+      }
+    },
+    "containerAppName": {
+      "type": "string",
+      "defaultValue": "phi3-llm-app",
+      "metadata": {
+        "description": "Name of the Container App (legacy)"
+      }
+    },
+    "environmentName": {
+      "type": "string",
+      "defaultValue": "phi3-env",
+      "metadata": {
+        "description": "Name of the Container Apps Environment (legacy)"
+      }
+    },
+    "containerapps_phi_3_gpu_name": {
+      "type": "string",
+      "defaultValue": "[parameters('containerAppName')]",
+      "metadata": {
+        "description": "Name of the Phi-3 GPU Container App"
+      }
+    },
+    "managedEnvironments_me_gpullm_name": {
+      "type": "string",
+      "defaultValue": "[parameters('environmentName')]",
+      "metadata": {
+        "description": "Name of the Container Apps managed environment"
+      }
+    },
+    "registries_jvllmcontainers_name": {
+      "type": "string",
+      "defaultValue": "jvllmcontainers",
+      "metadata": {
+        "description": "Name of the Azure Container Registry"
+      }
+    },
+    "workspaces_workspacegpullmrg9013_name": {
+      "type": "string",
+      "defaultValue": "workspacegpullmrg9013",
+      "metadata": {
+        "description": "Name of the Log Analytics workspace"
+      }
+    },
+    "containerImage": {
+      "type": "string",
+      "defaultValue": "mcr.microsoft.com/placeholder:latest",
+      "metadata": {
+        "description": "Container image to deploy"
+      }
+    },
+    "cpuCores": {
+      "type": "string",
+      "defaultValue": "4.0",
+      "metadata": {
+        "description": "CPU cores for the container"
+      }
+    },
+    "memorySize": {
+      "type": "string",
+      "defaultValue": "16Gi",
+      "metadata": {
+        "description": "Memory for the container"
+      }
+    },
+    "minReplicas": {
+      "type": "int",
+      "defaultValue": 0,
+      "metadata": {
+        "description": "Minimum replicas"
+      }
+    },
+    "maxReplicas": {
+      "type": "int",
+      "defaultValue": 1,
+      "metadata": {
+        "description": "Maximum replicas"
+      }
+    }
+  },
+  "variables": {
+    "acrLoginServer": "[format('{0}.azurecr.io', parameters('registries_jvllmcontainers_name'))]"
+  },
+  "resources": [
+    {
+      "type": "Microsoft.App/containerApps",
+      "apiVersion": "2024-03-01",
+      "name": "[parameters('containerapps_phi_3_gpu_name')]",
+      "location": "[parameters('location')]",
+      "identity": {
+        "type": "SystemAssigned"
+      },
+      "properties": {
+        "environmentId": "[resourceId('Microsoft.App/managedEnvironments', parameters('managedEnvironments_me_gpullm_name'))]",
+        "workloadProfileName": "NC24-A100",
+        "configuration": {
+          "activeRevisionsMode": "Single",
+          "ingress": {
+            "external": true,
+            "targetPort": 5000,
+            "transport": "auto",
+            "allowInsecure": false
+          },
+          "maxInactiveRevisions": 100,
+          "secrets": [
+            {
+              "name": "container-registry-password",
+              "value": "[listCredentials(resourceId('Microsoft.ContainerRegistry/registries', parameters('registries_jvllmcontainers_name')), '2019-05-01').passwords[0].value]"
+            }
+          ],
+          "registries": [
+            {
+              "server": "[variables('acrLoginServer')]",
+              "username": "[listCredentials(resourceId('Microsoft.ContainerRegistry/registries', parameters('registries_jvllmcontainers_name')), '2019-05-01').username]",
+              "passwordSecretRef": "container-registry-password"
+            }
+          ]
+        },
+        "template": {
+          "containers": [
+            {
+              "name": "phi-3-gpu",
+              "image": "[parameters('containerImage')]",
+              "resources": {
+                "cpu": "[json(parameters('cpuCores'))]",
+                "memory": "[parameters('memorySize')]"
+              },
+              "env": [
+                {
+                  "name": "CUDA_VISIBLE_DEVICES",
+                  "value": "0"
+                },
+                {
+                  "name": "NVIDIA_VISIBLE_DEVICES",
+                  "value": "all"
+                },
+                {
+                  "name": "NVIDIA_DRIVER_CAPABILITIES",
+                  "value": "compute,utility"
+                }
+              ]
+            }
+          ],
+          "scale": {
+            "minReplicas": "[parameters('minReplicas')]",
+            "maxReplicas": "[parameters('maxReplicas')]"
+          }
+        }
+      }
+    }
+  ],
+  "outputs": {
+    "containerAppUrl": {
+      "type": "string",
+      "value": "[format('https://{0}', reference(resourceId('Microsoft.App/containerApps', parameters('containerapps_phi_3_gpu_name')), '2024-03-01').configuration.ingress.fqdn)]"
+    },
+    "containerAppName": {
+      "type": "string",
+      "value": "[parameters('containerapps_phi_3_gpu_name')]"
+    },
+    "logAnalyticsWorkspaceId": {
+      "type": "string",
+      "value": "[resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspaces_workspacegpullmrg9013_name'))]"
+    }
+  }
+}
