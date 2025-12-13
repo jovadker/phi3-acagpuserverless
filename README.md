@@ -1,6 +1,6 @@
 # 🤖 Phi-3 GPU-Accelerated LLM Hosting
 
-A production-ready solution for hosting Large Language Models (LLMs) with GPU acceleration on Azure Container Apps. This project demonstrates how to deploy Microsoft's Phi-3 model downloaded from HuggingFace, but **can be adapted to host any custom or fine-tuned model**.
+A production-ready solution for hosting Large Language Models (LLMs) with GPU acceleration on Azure Container Apps. This project demonstrates how to deploy Microsoft's Phi-3 model downloaded from HuggingFace. It can also be adapted to host custom or fine-tuned models.
 
 ## 🎯 Overview
 
