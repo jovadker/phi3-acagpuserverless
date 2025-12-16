@@ -32,7 +32,7 @@ fastapi==0.111.0
     # via -r requirements.in
 fastapi-cli==0.0.4
     # via fastapi
-filelock==3.14.0
+filelock==3.20.1
     # via huggingface-hub
 fsspec==2024.6.0
     # via huggingface-hub
