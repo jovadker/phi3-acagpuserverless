@@ -68,7 +68,7 @@ mdurl==0.1.2
     # via markdown-it-py
 numpy==1.26.4
     # via llama-cpp-python
-orjson==3.10.3
+orjson==3.11.6
     # via fastapi
 packaging==24.1
     # via huggingface-hub
